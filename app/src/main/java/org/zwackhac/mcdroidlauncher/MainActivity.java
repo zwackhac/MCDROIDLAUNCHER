@@ -154,13 +154,16 @@ public class MainActivity extends Activity {
             }
             String log = text.toString();
             StringBuilder findings = new StringBuilder("CRASH LOG ANALYSIS\nLines read: ").append(lines).append("\n");
-            addFinding(findings, log, "FATAL EXCEPTION", "Android fatal exception");
-            addFinding(findings, log, "SIGSEGV", "Native segmentation fault");
-            addFinding(findings, log, "UnsatisfiedLinkError", "Native library load/link error");
-            addFinding(findings, log, "OutOfMemoryError", "Memory allocation failure");
-            addFinding(findings, log, "ANR", "Application Not Responding marker");
-            if (findings.toString().endsWith("\n")) {
+            int matches = 0;
+            matches += addFinding(findings, log, "FATAL EXCEPTION", "Android fatal exception");
+            matches += addFinding(findings, log, "SIGSEGV", "Native segmentation fault");
+            matches += addFinding(findings, log, "UnsatisfiedLinkError", "Native library load/link error");
+            matches += addFinding(findings, log, "OutOfMemoryError", "Memory allocation failure");
+            matches += addFinding(findings, log, "ANR", "Application Not Responding marker");
+            if (matches == 0) {
                 findings.append("\nNo common crash signature found. This is a basic keyword scan, not a full diagnosis.");
+            } else {
+                findings.append("\n\nThese are keyword matches only, not a complete diagnosis.");
             }
             output.setText(findings.toString());
         } catch (Exception e) {
@@ -168,8 +171,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void addFinding(StringBuilder out, String log, String needle, String label) {
-        if (log.toLowerCase().contains(needle.toLowerCase())) out.append("• ").append(label).append(" (").append(needle).append(")\n");
+    private int addFinding(StringBuilder out, String log, String needle, String label) {
+        if (log.toLowerCase().contains(needle.toLowerCase())) {
+            out.append("• ").append(label).append(" (").append(needle).append(")\n");
+            return 1;
+        }
+        return 0;
     }
 
     private int dp(int value) {
