@@ -1,33 +1,33 @@
 # MCDROIDLAUNCHER
 
-An independent Android launcher project for Minecraft: Bedrock Edition, developed from the open-source LeviLaunchroid codebase.
+An independent Android launcher project for Minecraft: Bedrock Edition, developed with the open-source LeviLaunchroid project as an architectural reference.
 
-## Project status
+## Current status
 
-**Porting in progress — no working APK is claimed yet.**
-
-The current repository is being prepared for an attributed source port and Android compatibility work. See [PORTING_PLAN.md](PORTING_PLAN.md) for the staged plan and current checklist.
+**v0.1.0 — Android starter app committed.** This first build contains a dashboard, device diagnostics, and a basic text crash-log scanner. It does not yet import or launch Minecraft, and no APK build has been verified.
 
 ## Upstream attribution
-
-This project uses LeviLaunchroid as its upstream reference:
 
 - Original project: https://github.com/LiteLDev/LeviLaunchroid
 - Reference fork: https://github.com/0Sombra666/LeviLaunchroidUnlocked
 
-The upstream project is licensed under Apache License 2.0. When source files are imported, their original copyright notices and applicable third-party license/NOTICE files must be retained. MCDROIDLAUNCHER is not affiliated with Mojang, Microsoft, LiteLDev, or LeviMC.
+The upstream project is licensed under Apache License 2.0. Imported upstream source must retain its original copyright notices and applicable third-party license/NOTICE files. MCDROIDLAUNCHER is not affiliated with Mojang, Microsoft, LiteLDev, or LeviMC.
 
-## Development direction
+## Build
 
-- Android launcher branding and interface
-- Supported APK/install detection and version profiles
-- Device compatibility diagnostics
-- Crash-log viewer and export
-- Resource-pack and world organization
-- Native module management for supported, authorized installations
+- Android Gradle Plugin: 8.9.1
+- Gradle: 8.11.1
+- JDK: 17
+- Compile SDK: 36
+- Minimum Android: 9 (API 28)
 
-Minecraft game files are not distributed by this project. The launcher will not remove or bypass Minecraft ownership or license checks.
+Open this repository in a compatible Android Studio installation and sync Gradle. Build the app debug variant.
 
-## Contributions
+## Planned work
 
-Keep changes small, document the source of imported code, preserve applicable licenses, and test on supported Android devices.
+- Port and adapt the upstream launcher architecture with license notices intact.
+- Add supported-installation profiles without bypassing ownership or license checks.
+- Improve crash-log analysis and device compatibility checks.
+- Add resource-pack and world organization tools.
+
+Minecraft game files are not distributed by this project.
