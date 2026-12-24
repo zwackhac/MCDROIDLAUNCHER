@@ -42,7 +42,7 @@ class FeatureHubActivity : Activity() {
         }
         root.addView(label("MCDROID  /  CONTENT HUB", 23, Color.WHITE, true))
         root.addView(label("IMPORT ADD-ONS & WORLDS", 11, Color.rgb(93, 190, 255), true))
-        root.addView(button("IMPORT ADD-ON  (.mcpack / .mcaddon)") { choose(pickAddon) })
+        root.addView(button("IMPORT ADD-ON / IN-GAME MODULE") { choose(pickAddon) })
         root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
         root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
         root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
