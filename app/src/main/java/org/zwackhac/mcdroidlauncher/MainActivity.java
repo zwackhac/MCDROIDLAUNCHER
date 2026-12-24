@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
         rightColumn.addView(actions, actionsp);
         addTool(actions, "DEVICE INFO", "Android • CPU • Storage", v -> showDeviceInfo(), 1);
         addTool(actions, "CRASH LOG", "Import and scan a log", v -> chooseLog(), 1);
-        addTool(actions, "SOURCE CODE", "LeviLaunchroid reference", v -> openSource(), 1);
+        addTool(actions, "MODS & WORLDS", "Import Bedrock files", v -> openContentHub(), 1);
 
         output = text("SYSTEM OUTPUT\nReady. Select a tool or launch Minecraft.", 11, Color.rgb(190, 207, 229), false);
         output.setGravity(Gravity.TOP | Gravity.START);
@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openSource() {
+    private void openContentHub() {\n        startActivity(new Intent(this, FeatureHubActivity.class));\n    }\n\n    private void openSource() {
         startActivity(new Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://github.com/0Sombra666/LeviLaunchroidUnlocked")));
     }
