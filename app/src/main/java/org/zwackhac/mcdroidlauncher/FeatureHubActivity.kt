@@ -23,6 +23,7 @@ class FeatureHubActivity : Activity() {
     private val pickAddon = 501
     private val pickWorld = 502
     private val pickPatch = 503
+    private val pickLauncherPatch = 504
     private val mcPackage = "com.mojang.minecraftpe"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +40,8 @@ class FeatureHubActivity : Activity() {
         root.addView(button("IMPORT ADD-ON  (.mcpack / .mcaddon)") { choose(pickAddon) })
         root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
         root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
+        root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
+        root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
         root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
         status = label("Ready. Choose a Bedrock package to import.", 12, Color.LTGRAY, false)
         status.setPadding(0, dp(16), 0, 0)
@@ -66,6 +69,10 @@ class FeatureHubActivity : Activity() {
         val uri = data.data!!
         val name = displayName(uri)
         val lower = name.lowercase()
+        if (requestCode == pickLauncherPatch) {
+            applyLauncherPatch(uri)
+            return
+        }
         val expected = when (requestCode) {
             pickAddon, pickPatch -> lower.endsWith(".mcpack") || lower.endsWith(".mcaddon")
             pickWorld -> lower.endsWith(".mcworld")
@@ -96,6 +103,29 @@ class FeatureHubActivity : Activity() {
             status.text = "Minecraft did not expose an import handler for this file on this device."
         } catch (e: Exception) {
             status.text = "Import handoff failed: ${e.message}"
+        }
+    }
+
+    private fun applyLauncherPatch(uri: Uri) {
+        try {
+            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalArgumentException("Cannot read patch file.")
+            require(raw.length <= 65536) { "Patch JSON is larger than 64 KB." }
+            val patch = org.json.JSONObject(raw)
+            val result = LauncherPatchEngine.apply(this, patch)
+            status.text = "PATCH APPLIED: " + patch.optString("name", "Launcher patch") +
+                "\\nChanged settings: " + result.changedKeys.joinToString(", ") +
+                "\\nPatch ID: " + result.id
+        } catch (e: Exception) {
+            status.text = "Patch rejected: " + (e.message ?: "invalid patch")
+        }
+    }
+
+    private fun rollbackLauncherPatch() {
+        status.text = if (LauncherPatchEngine.rollback(this)) {
+            "Last launcher-settings patch rolled back successfully."
+        } else {
+            "No reversible launcher patch is currently active."
         }
     }
 
