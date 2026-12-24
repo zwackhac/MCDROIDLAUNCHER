@@ -163,7 +163,7 @@ class FeatureSectionActivity : Activity() {
                     val entry = zip.nextEntry ?: break
                     entries++
                     if (entries > 5000) return "Archive contains too many entries."
-                    val path = entry.name.replace('\\\\', '/')
+                    val path = entry.name.replace(92.toChar(), '/')
                     if (path.startsWith("/") || path.split("/").any { it == ".." }) return "Unsafe archive path."
                     if (path.equals("manifest.json", true) || (ext == "mcaddon" && path.endsWith("/manifest.json", true))) manifest = true
                     if (path.equals("level.dat", true)) level = true
