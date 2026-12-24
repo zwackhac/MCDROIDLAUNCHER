@@ -356,7 +356,12 @@ class FeatureHubActivity : Activity() {
     private fun button(value: String, action: () -> Unit) = label(value, 12, Color.rgb(190, 220, 247), true).apply {
         gravity = Gravity.CENTER
         background = panel(Color.rgb(25, 45, 70))
-        setPadding(dp(12), dp(14), dp(12), dp(14))
+        val modulePrefs = getSharedPreferences("mcdroid_launcher_settings", MODE_PRIVATE)
+        val compact = modulePrefs.getBoolean("ui.compact_mode", false)
+        val accent = try { Color.parseColor(modulePrefs.getString("ui.accent_color", "#192D46") ?: "#192D46") }
+            catch (_: Exception) { Color.rgb(25, 45, 70) }
+        background = panel(accent)
+        setPadding(dp(12), dp(if (compact) 8 else 14), dp(12), dp(if (compact) 8 else 14))
         setOnClickListener { action() }
         val p = LinearLayout.LayoutParams(-1, -2)
         p.topMargin = dp(12)
