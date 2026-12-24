@@ -122,22 +122,22 @@ object LauncherModuleManager {
         val target = context.getSharedPreferences(TARGET, Context.MODE_PRIVATE)
         val modules = list(context)
         val baselineRaw = prefs.getString(BASELINE, null)
-        val baseline = if (baselineRaw == null) {
-            JSONObject().also { snapshot ->
-                val all = target.all
-                for (module in modules) {
-                    val settings = JSONObject(module.file.readText()).getJSONObject("settings")
-                    val keys = settings.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        if (!snapshot.has(key)) snapshot.put(key, encodeValue(all[key], all.containsKey(key)))
-                    }
-                }
-                check(prefs.edit().putString(BASELINE, snapshot.toString()).commit()) {
-                    "Could not save module baseline."
+        val baseline = if (baselineRaw == null) JSONObject() else JSONObject(baselineRaw)
+        // Capture original values for newly encountered keys before overlays are applied.
+        val currentValues = target.all
+        for (module in modules) {
+            val settings = JSONObject(module.file.readText()).getJSONObject("settings")
+            val keys = settings.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (!baseline.has(key)) {
+                    baseline.put(key, encodeValue(currentValues[key], currentValues.containsKey(key)))
                 }
             }
-        } else JSONObject(baselineRaw)
+        }
+        check(prefs.edit().putString(BASELINE, baseline.toString()).commit()) {
+            "Could not save module baseline."
+        }
 
         val editor = target.edit()
         val baselineKeys = baseline.keys()
