@@ -281,15 +281,15 @@ class FeatureHubActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        val moduleName = EditText(this).apply { hint = "Module name"; setText("My Offhand Module") }
+        val moduleName = EditText(this).apply { hint = "Module name"; setText("MCDROID Zoom Module") }
         val menuTitle = EditText(this).apply { hint = "In-game menu title"; setText("MCDROID MENU") }
-        val menuBody = EditText(this).apply { hint = "Menu description"; setText("Choose what this button should do.") }
-        val buttonLabel = EditText(this).apply { hint = "In-game button label"; setText("MOVE / SWAP TO OFFHAND") }
+        val menuBody = EditText(this).apply { hint = "Menu description"; setText("Choose a camera zoom level.") }
+        val buttonLabel = EditText(this).apply { hint = "In-game button label"; setText("OPEN ZOOM CONTROLS") }
         val action = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@FeatureHubActivity,
                 android.R.layout.simple_spinner_dropdown_item,
-                listOf("Move / swap selected item to offhand", "Send a chat message")
+                listOf("Move / swap selected item to offhand", "Send a chat message", "Camera zoom (1.5x / 2x / 3x / reset)")
             )
         }
         val message = EditText(this).apply { hint = "Chat message (used by Send a chat message)" }
@@ -302,15 +302,15 @@ class FeatureHubActivity : Activity() {
         panel.addView(message)
         AlertDialog.Builder(this)
             .setTitle("IN-GAME MODULE BUILDER")
-            .setMessage("Builds a real .mcaddon containing a Behavior Pack and Resource Pack. The in-game menu opens when you use its controller item.")
+            .setMessage("Builds a .mcaddon with an in-game controller item. Camera zoom uses Bedrock custom FOV and requires cheats enabled in a compatible game version (1.21.111 or newer).")
             .setView(panel)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("BUILD .MCADDON") { _, _ ->
                 try {
-                    val selectedAction = if (action.selectedItemPosition == 1) {
-                        ModulePackBuilder.Action.SEND_MESSAGE
-                    } else {
-                        ModulePackBuilder.Action.OFFHAND_SWAP
+                    val selectedAction = when (action.selectedItemPosition) {
+                        1 -> ModulePackBuilder.Action.SEND_MESSAGE
+                        2 -> ModulePackBuilder.Action.ZOOM_MENU
+                        else -> ModulePackBuilder.Action.OFFHAND_SWAP
                     }
                     if (selectedAction == ModulePackBuilder.Action.SEND_MESSAGE) {
                         require(message.text.toString().isNotBlank()) { "Enter the chat message for this action." }
