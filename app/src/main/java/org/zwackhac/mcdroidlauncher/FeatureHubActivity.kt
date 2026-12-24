@@ -93,6 +93,17 @@ class FeatureHubActivity : Activity() {
             status.text = "Minecraft Bedrock is not installed. The selected file was not sent."
             return
         }
+        val savedCopy = try {
+            ImportedContentStore.add(
+                this,
+                uri,
+                name,
+                if (requestCode == pickWorld) "WORLD" else "ADD-ON"
+            )
+        } catch (e: Exception) {
+            status.text = "Library copy unavailable: ${e.message ?: "storage error"}\\nTrying Minecraft import anyway..."
+            null
+        }
         try {
             val view = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/octet-stream")
