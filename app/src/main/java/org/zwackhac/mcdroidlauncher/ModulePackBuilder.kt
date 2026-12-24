@@ -45,8 +45,8 @@ object ModulePackBuilder {
                 .put(JSONObject().put("type", "data").put("uuid", UUID.randomUUID().toString()).put("version", org.json.JSONArray(listOf(1, 0, 0))))
                 .put(JSONObject().put("type", "script").put("language", "javascript").put("uuid", UUID.randomUUID().toString()).put("version", org.json.JSONArray(listOf(1, 0, 0))).put("entry", "scripts/main.js")))
             put("dependencies", org.json.JSONArray()
-                .put(JSONObject().put("module_name", "@minecraft/server").put("version", "2.0.0"))
-                .put(JSONObject().put("module_name", "@minecraft/server-ui").put("version", "2.0.0")))
+                .put(JSONObject().put("module_name", "@minecraft/server").put("version", "2.12.0"))
+                .put(JSONObject().put("module_name", "@minecraft/server-ui").put("version", "2.4.0")))
         }.toString(2)
 
         val rpDependency = JSONObject().apply {
