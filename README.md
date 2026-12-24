@@ -1,10 +1,12 @@
 # MCDROIDLAUNCHER
 
-An independent Android launcher project for Minecraft: Bedrock Edition, developed with the open-source LeviLaunchroid project as an architectural reference.
+An independent Android companion launcher for Minecraft: Bedrock Edition.
 
 ## Current status
 
-**v0.1.0 — Android starter app committed.** This first build contains a dashboard, device diagnostics, and a basic text crash-log scanner. It does not yet import or launch Minecraft, and no APK build has been verified.
+**v0.2.0 — basic launch integration added.** The app checks whether the official Minecraft Bedrock Android package (`com.mojang.minecraftpe`) is installed and opens it through Android's normal app-launch intent. It also provides an official Google Play listing shortcut, device diagnostics, and a basic crash-log scanner.
+
+This is a launcher companion, not yet a full replacement for LeviLaunchroid. It does not download game files, manage game versions, load native patches, or bypass Minecraft ownership/licensing. A successful APK build and on-device test are still required before calling this release ready.
 
 ## Upstream attribution
 
@@ -25,8 +27,8 @@ Open this repository in a compatible Android Studio installation and sync Gradle
 
 ## Planned work
 
-- Port and adapt the upstream launcher architecture with license notices intact.
-- Add supported-installation profiles without bypassing ownership or license checks.
+- Port compatible upstream launcher architecture with license notices intact.
+- Add lawful installation/profile support without bypassing ownership or license checks.
 - Improve crash-log analysis and device compatibility checks.
 - Add resource-pack and world organization tools.
 
