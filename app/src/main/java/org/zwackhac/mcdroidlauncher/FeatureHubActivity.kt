@@ -25,6 +25,8 @@ class FeatureHubActivity : Activity() {
     private val pickWorld = 502
     private val pickPatch = 503
     private val pickLauncherPatch = 504
+    private val exportLibraryItem = 505
+    private var pendingExport: ImportedContentStore.Item? = null
     private val mcPackage = "com.mojang.minecraftpe"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +71,10 @@ class FeatureHubActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data?.data == null) return
         val uri = data.data!!
+        if (requestCode == exportLibraryItem) {
+            exportLibraryItem(uri)
+            return
+        }
         val name = displayName(uri)
         val lower = name.lowercase()
         if (requestCode == pickLauncherPatch) {
@@ -89,20 +95,15 @@ class FeatureHubActivity : Activity() {
             status.text = validation
             return
         }
-        if (!isMinecraftInstalled()) {
-            status.text = "Minecraft Bedrock is not installed. The selected file was not sent."
-            return
-        }
         val savedCopy = try {
-            ImportedContentStore.add(
-                this,
-                uri,
-                name,
-                if (requestCode == pickWorld) "WORLD" else "ADD-ON"
-            )
+            ImportedContentStore.add(this, uri, name, if (requestCode == pickWorld) "WORLD" else "ADD-ON")
         } catch (e: Exception) {
-            status.text = "Library copy unavailable: ${e.message ?: "storage error"}\nTrying Minecraft import anyway..."
+            status.text = "Library copy unavailable: ${e.message ?: "storage error"}"
             null
+        }
+        if (!isMinecraftInstalled()) {
+            status.text = "Saved in Content Library: ${savedCopy?.name ?: "No copy saved"}\nMinecraft Bedrock is not installed; import handoff skipped."
+            return
         }
         try {
             val view = Intent(Intent.ACTION_VIEW).apply {
@@ -142,12 +143,39 @@ class FeatureHubActivity : Activity() {
                         val removed = ImportedContentStore.remove(this, item.id)
                         status.text = if (removed) "Removed saved copy: ${item.name}" else "Could not remove saved copy."
                     }
+                    .setPositiveButton("EXPORT") { _, _ -> exportItem(item) }
                     .show()
             }
             .setPositiveButton("CLOSE", null)
             .show()
     }
 
+    private fun exportItem(item: ImportedContentStore.Item) {
+        pendingExport = item
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, item.name)
+        }
+        startActivityForResult(intent, exportLibraryItem)
+    }
+
+    private fun exportLibraryItem(destination: Uri) {
+        val item = pendingExport ?: run {
+            status.text = "No library item selected for export."
+            return
+        }
+        try {
+            val output = contentResolver.openOutputStream(destination)
+                ?: throw IllegalArgumentException("Cannot create destination file.")
+            item.file.inputStream().use { source -> output.use { target -> source.copyTo(target) } }
+            status.text = "Exported: ${item.name}"
+        } catch (e: Exception) {
+            status.text = "Export failed: ${e.message ?: "storage error"}"
+        } finally {
+            pendingExport = null
+        }
+    }
     private fun applyLauncherPatch(uri: Uri) {
         try {
             val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
