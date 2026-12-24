@@ -18,6 +18,10 @@
                 android:resource="@xml/minecraft_import_paths" />
         </provider>
         <activity
+            android:name=".FeatureSectionActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+        <activity
             android:name=".FeatureHubActivity"
             android:exported="false"
             android:screenOrientation="landscape" />

@@ -31,8 +31,10 @@ class FeatureHubActivity : Activity() {
     private val exportLibraryItem = 505
     private val pickModule = 506
     private val exportModulePack = 507
+    private val exportStoredModule = 508
     private var pendingExport: ImportedContentStore.Item? = null
     private var pendingModulePack: java.io.File? = null
+    private var pendingStoredModule: ModulePackStore.Item? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,18 +45,36 @@ class FeatureHubActivity : Activity() {
             setPadding(dp(22), dp(18), dp(22), dp(18))
             setBackgroundColor(Color.rgb(8, 13, 24))
         }
-        root.addView(label("MCDROID  /  CONTENT HUB", 23, Color.WHITE, true))
-        root.addView(label("IMPORT ADD-ONS & WORLDS", 11, Color.rgb(93, 190, 255), true))
-        root.addView(button("IMPORT ADD-ON / IN-GAME MODULE") { choose(pickAddon) })
-        root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
-        root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
-        root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
-        root.addView(button("MODULE MANAGER") { showModuleManager() })
-        root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
-        root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
-        root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
-        root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
-        root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
+        val feature = intent.getStringExtra("section") ?: "all"
+        val heading = when (feature) {
+            "modules" -> "MODULE CENTER"
+            "patches" -> "PATCH ENGINE"
+            else -> "CONTENT TOOLS"
+        }
+        root.addView(label("MCDROID  /  $heading", 23, Color.WHITE, true))
+        when (feature) {
+            "modules" -> {
+                root.addView(label("LAUNCHER & IN-GAME MODULES", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("MODULE MANAGER") { showModuleManager() })
+                root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
+                root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
+                root.addView(button("IN-GAME MODULE LIBRARY") { showInGameModuleLibrary() })
+            }
+            "patches" -> {
+                root.addView(label("MCDROID SETTINGS PATCHES", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
+                root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
+                root.addView(button("VALIDATE ADD-ON ARCHIVE") { choose(pickPatch) })
+            }
+            else -> {
+                root.addView(label("CONTENT TOOLS", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("IMPORT ADD-ON / IN-GAME MODULE") { choose(pickAddon) })
+                root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
+                root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
+                root.addView(button("PATCH ENGINE") { startActivity(Intent(this, FeatureSectionActivity::class.java).putExtra("section", "patches")) })
+                root.addView(button("MODULE CENTER") { startActivity(Intent(this, FeatureSectionActivity::class.java).putExtra("section", "modules")) })
+            }
+        }
         status = label("Ready. Choose a Bedrock package to import.", 12, Color.LTGRAY, false)
         status.setPadding(0, dp(16), 0, 0)
         root.addView(status)
@@ -85,6 +105,10 @@ class FeatureHubActivity : Activity() {
         }
         if (requestCode == exportModulePack) {
             exportBuiltModule(uri)
+            return
+        }
+        if (requestCode == exportStoredModule) {
+            exportStoredModule(uri)
             return
         }
         val name = displayName(uri)
@@ -324,6 +348,7 @@ class FeatureHubActivity : Activity() {
                         selectedAction,
                         message.text.toString()
                     )
+                    val stored = ModulePackStore.add(this, file, moduleName.text.toString().trim().ifBlank { file.name } + ".mcaddon")
                     pendingModulePack = file
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -331,12 +356,67 @@ class FeatureHubActivity : Activity() {
                         putExtra(Intent.EXTRA_TITLE, file.name)
                     }
                     startActivityForResult(intent, exportModulePack)
-                    status.text = "Module built. Choose where to save the .mcaddon file."
+                    status.text = "Module built and saved in MCDROID's In-Game Module Library. Choose where to export the .mcaddon file."
                 } catch (e: Exception) {
                     status.text = "Module build failed: ${e.message ?: "builder error"}"
                 }
             }
             .show()
+    }
+
+
+    private fun showInGameModuleLibrary() {
+        val modules = ModulePackStore.list(this)
+        if (modules.isEmpty()) {
+            status.text = "IN-GAME MODULE LIBRARY\\n\\nNo generated modules yet. Use IN-GAME MODULE BUILDER first."
+            return
+        }
+        val labels = modules.map { "${it.name}  •  ${it.bytes / 1024} KB" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("IN-GAME MODULE LIBRARY  •  ${modules.size}")
+            .setItems(labels) { _, which ->
+                val module = modules[which]
+                AlertDialog.Builder(this)
+                    .setTitle(module.name)
+                    .setMessage("Stored in MCDROID\\n${module.bytes / 1024} KB\\n\\nThis is a saved .mcaddon copy. Minecraft import and activation must be confirmed inside Minecraft.")
+                    .setNegativeButton("CLOSE", null)
+                    .setNeutralButton("DELETE COPY") { _, _ ->
+                        status.text = if (ModulePackStore.remove(this, module.id)) {
+                            "Removed stored module: ${module.name}"
+                        } else {
+                            "Could not remove stored module."
+                        }
+                    }
+                    .setPositiveButton("EXPORT") { _, _ ->
+                        pendingStoredModule = module
+                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/octet-stream"
+                            putExtra(Intent.EXTRA_TITLE, module.name)
+                        }
+                        startActivityForResult(intent, exportStoredModule)
+                    }
+                    .show()
+            }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
+    private fun exportStoredModule(destination: Uri) {
+        val module = pendingStoredModule ?: run {
+            status.text = "No stored module selected."
+            return
+        }
+        try {
+            val output = contentResolver.openOutputStream(destination)
+                ?: throw IllegalArgumentException("Cannot create destination file.")
+            module.file.inputStream().use { source -> output.use { target -> source.copyTo(target) } }
+            status.text = "EXPORTED: ${module.name}\\nOpen the .mcaddon with a compatible Minecraft installation to import it."
+        } catch (e: Exception) {
+            status.text = "Module export failed: ${e.message ?: "storage error"}"
+        } finally {
+            pendingStoredModule = null
+        }
     }
 
     private fun exportBuiltModule(destination: Uri) {

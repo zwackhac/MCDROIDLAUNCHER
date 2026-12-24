@@ -59,10 +59,12 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(9); lp.bottomMargin = dp(8);
         side.addView(line, lp);
         nav("⌂", "Home", true, v -> showHome());
-        nav("✣", "Mod Loader", false, v -> openHub());
-        nav("⬡", "World Import", false, v -> openHub());
-        nav("●", "Account", false, v -> openHub());
-        nav("⚙", "Settings", false, v -> showSettings());
+        nav("✣", "Mod Loader", false, v -> openSection("mods"));
+        nav("⬡", "World Import", false, v -> openSection("worlds"));
+        nav("●", "Account", false, v -> openSection("account"));
+        nav("⚙", "Settings", false, v -> openSection("settings"));
+        nav("▣", "Modules", false, v -> openSection("modules"));
+        nav("⚒", "Patch Engine", false, v -> openSection("patches"));
         nav("ⓘ", "About", false, v -> showAbout());
         View spacer = new View(this);
         side.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
@@ -104,9 +106,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(74));
         tp.topMargin = dp(6);
         center.addView(tiles, tp);
-        tile(tiles, "✣", "Mod Loader", "Import add-ons", v -> openHub(), new int[]{0xff5020a9, 0xff171b55});
-        tile(tiles, "⬡", "World Import", "Open .mcworld", v -> openHub(), new int[]{0xff087c70, 0xff082d42});
-        tile(tiles, "●", "Account", "Microsoft sign-in", v -> openHub(), new int[]{0xff0758b9, 0xff091c51});
+        tile(tiles, "✣", "Mod Loader", "Import add-ons", v -> openSection("mods"), new int[]{0xff5020a9, 0xff171b55});
+        tile(tiles, "⬡", "World Import", "Open .mcworld", v -> openSection("worlds"), new int[]{0xff087c70, 0xff082d42});
+        tile(tiles, "●", "Account", "Microsoft sign-in", v -> openSection("account"), new int[]{0xff0758b9, 0xff091c51});
 
         right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
@@ -236,13 +238,14 @@ public class MainActivity extends Activity {
         catch (ActivityNotFoundException e) { Toast.makeText(this, "Unable to launch Minecraft.", Toast.LENGTH_LONG).show(); }
     }
 
-    private void openHub() { startActivity(new Intent(this, FeatureHubActivity.class)); }
-    private void showHome() { buildUi(); }
-    private void showSettings() {
-        new android.app.AlertDialog.Builder(this).setTitle("MCDROID Settings")
-                .setMessage("Landscape dashboard is enabled. ARMv7a and ARM64-v8a builds are configured.")
-                .setPositiveButton("OK", null).show();
+    private void openHub() { openSection("mods"); }
+    private void openSection(String section) {
+        Intent intent = new Intent(this, FeatureSectionActivity.class);
+        intent.putExtra("section", section);
+        startActivity(intent);
     }
+    private void showHome() { buildUi(); }
+    private void showSettings() { openSection("settings"); }
     private void showAbout() {
         new android.app.AlertDialog.Builder(this).setTitle("About MCDROID")
                 .setMessage("MCDROID Launcher v0.4.0\nAn independent launcher companion for Minecraft Bedrock.")
