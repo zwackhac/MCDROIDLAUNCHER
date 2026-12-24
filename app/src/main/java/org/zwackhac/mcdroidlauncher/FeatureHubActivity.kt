@@ -13,6 +13,8 @@ import android.provider.OpenableColumns
 import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
 
@@ -28,7 +30,9 @@ class FeatureHubActivity : Activity() {
     private val pickLauncherPatch = 504
     private val exportLibraryItem = 505
     private val pickModule = 506
+    private val exportModulePack = 507
     private var pendingExport: ImportedContentStore.Item? = null
+    private var pendingModulePack: java.io.File? = null
     private val mcPackage = "com.mojang.minecraftpe"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +51,8 @@ class FeatureHubActivity : Activity() {
         root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
         root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
         root.addView(button("MODULE MANAGER") { showModuleManager() })
-        root.addView(button("CREATE MODULE") { createModuleDialog() })
+        root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
+        root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
         root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
         root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
         root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
@@ -77,6 +82,10 @@ class FeatureHubActivity : Activity() {
         val uri = data.data!!
         if (requestCode == exportLibraryItem) {
             exportLibraryItem(uri)
+            return
+        }
+        if (requestCode == exportModulePack) {
+            exportBuiltModule(uri)
             return
         }
         val name = displayName(uri)
@@ -275,6 +284,87 @@ class FeatureHubActivity : Activity() {
             .setPositiveButton("IMPORT JSON") { _, _ -> chooseModuleFile() }
             .setNegativeButton("CLOSE", null)
             .show()
+    }
+
+
+    private fun createInGameModuleDialog() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val moduleName = EditText(this).apply { hint = "Module name"; setText("My Offhand Module") }
+        val menuTitle = EditText(this).apply { hint = "In-game menu title"; setText("MCDROID MENU") }
+        val menuBody = EditText(this).apply { hint = "Menu description"; setText("Choose what this button should do.") }
+        val buttonLabel = EditText(this).apply { hint = "In-game button label"; setText("MOVE / SWAP TO OFFHAND") }
+        val action = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@FeatureHubActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Move / swap selected item to offhand", "Send a chat message")
+            )
+        }
+        val message = EditText(this).apply { hint = "Chat message (used by Send a chat message)" }
+        panel.addView(moduleName)
+        panel.addView(menuTitle)
+        panel.addView(menuBody)
+        panel.addView(buttonLabel)
+        panel.addView(label("BUTTON ACTION", 11, Color.rgb(93, 190, 255), true))
+        panel.addView(action)
+        panel.addView(message)
+        AlertDialog.Builder(this)
+            .setTitle("IN-GAME MODULE BUILDER")
+            .setMessage("Builds a real .mcaddon containing a Behavior Pack and Resource Pack. The in-game menu opens when you use its controller item.")
+            .setView(panel)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("BUILD .MCADDON") { _, _ ->
+                try {
+                    val selectedAction = if (action.selectedItemPosition == 1) {
+                        ModulePackBuilder.Action.SEND_MESSAGE
+                    } else {
+                        ModulePackBuilder.Action.OFFHAND_SWAP
+                    }
+                    if (selectedAction == ModulePackBuilder.Action.SEND_MESSAGE) {
+                        require(message.text.toString().isNotBlank()) { "Enter the chat message for this action." }
+                    }
+                    val file = ModulePackBuilder.build(
+                        this,
+                        moduleName.text.toString(),
+                        menuTitle.text.toString(),
+                        menuBody.text.toString(),
+                        buttonLabel.text.toString(),
+                        selectedAction,
+                        message.text.toString()
+                    )
+                    pendingModulePack = file
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/octet-stream"
+                        putExtra(Intent.EXTRA_TITLE, file.name)
+                    }
+                    startActivityForResult(intent, exportModulePack)
+                    status.text = "Module built. Choose where to save the .mcaddon file."
+                } catch (e: Exception) {
+                    status.text = "Module build failed: ${e.message ?: "builder error"}"
+                }
+            }
+            .show()
+    }
+
+    private fun exportBuiltModule(destination: Uri) {
+        val file = pendingModulePack ?: run {
+            status.text = "No generated module is waiting for export."
+            return
+        }
+        try {
+            val output = contentResolver.openOutputStream(destination)
+                ?: throw IllegalArgumentException("Cannot create destination file.")
+            file.inputStream().use { source -> output.use { target -> source.copyTo(target) } }
+            status.text = "EXPORTED: ${file.name}\nOpen the .mcaddon with Minecraft to import it."
+        } catch (e: Exception) {
+            status.text = "Module export failed: ${e.message ?: "storage error"}"
+        } finally {
+            pendingModulePack = null
+        }
     }
 
     private fun applyLauncherPatch(uri: Uri) {
