@@ -7,12 +7,12 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.util.UUID
 
-/** Prepares a correctly named Bedrock package and grants Minecraft temporary read access. */
+/** Creates a temporary, correctly named package copy for Android's compatible-app chooser. */
 object MinecraftImportHandoff {
     private const val AUTHORITY_SUFFIX = ".minecraftimport.provider"
     private val allowedExtensions = setOf("mcpack", "mcaddon", "mcworld")
 
-    fun createIntent(context: Context, source: File, displayName: String): Intent {
+    fun createChooser(context: Context, source: File, displayName: String): Intent {
         require(source.isFile && source.length() > 0L) { "Saved package is missing or empty." }
         val extension = displayName.substringAfterLast('.', "").lowercase()
         require(extension in allowedExtensions) { "Unsupported Minecraft package extension." }
@@ -33,10 +33,10 @@ object MinecraftImportHandoff {
             context.packageName + AUTHORITY_SUFFIX,
             handoffFile
         )
-        return Intent(Intent.ACTION_VIEW).apply {
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/octet-stream")
-            setPackage("com.mojang.minecraftpe")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        return Intent.createChooser(viewIntent, "Open package with Minecraft or a compatible app")
     }
 }
