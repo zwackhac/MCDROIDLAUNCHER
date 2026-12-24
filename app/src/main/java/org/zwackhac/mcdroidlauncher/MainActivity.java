@@ -214,7 +214,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openContentHub() {\n        startActivity(new Intent(this, FeatureHubActivity.class));\n    }\n\n    private void openSource() {
+    private void openContentHub() {
+        startActivity(new Intent(this, FeatureHubActivity.class));
+    }
+
+    private void openSource() {
         startActivity(new Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://github.com/0Sombra666/LeviLaunchroidUnlocked")));
     }
