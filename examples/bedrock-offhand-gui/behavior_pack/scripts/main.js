@@ -1,4 +1,4 @@
-import { world, EquipmentSlot, EntityComponentTypes } from "@minecraft/server";
+import { world, system, ItemStack, EquipmentSlot, EntityComponentTypes } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 
 const CONTROLLER_ID = "mcdroid:offhand_controller";
@@ -47,5 +47,21 @@ function openOffhandMenu(player) {
 
 world.afterEvents.itemUse.subscribe((event) => {
   if (event.itemStack.typeId !== CONTROLLER_ID) return;
-  openOffhandMenu(event.source);
+  const player = event.source;
+  openOffhandMenu(player);
+
+  // The controller uses the food-use interaction to open reliably on touch.
+  // Restore one only if Bedrock consumed it; do not create duplicates.
+  system.run(() => {
+    try {
+      const inventory = player.getComponent(EntityComponentTypes.Inventory)?.container;
+      if (!inventory) return;
+      for (let slot = 0; slot < inventory.size; slot++) {
+        if (inventory.getItem(slot)?.typeId === CONTROLLER_ID) return;
+      }
+      inventory.addItem(new ItemStack(CONTROLLER_ID, 1));
+    } catch (error) {
+      console.warn("MCDROID controller restore failed: " + error);
+    }
+  });
 });
