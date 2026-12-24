@@ -229,7 +229,8 @@ class FeatureSectionActivity : Activity() {
     }
 
     private fun openLegacyTools() {
-        startActivity(Intent(this, FeatureHubActivity::class.java))
+        val target = if (section == "patches") "patches" else "modules"
+        startActivity(Intent(this, FeatureHubActivity::class.java).putExtra("section", target))
     }
 
     private fun addButton(label: String, action: () -> Unit) {
