@@ -20,7 +20,7 @@ import android.widget.Toast
 
 /**
  * Add-on/world import hub. Uses Android's document picker and hands selected
- * Bedrock packages to the official Minecraft app through its import intent.
+ * Bedrock packages to Android's compatible-app chooser.
  */
 class FeatureHubActivity : Activity() {
     private lateinit var status: TextView
@@ -33,7 +33,6 @@ class FeatureHubActivity : Activity() {
     private val exportModulePack = 507
     private var pendingExport: ImportedContentStore.Item? = null
     private var pendingModulePack: java.io.File? = null
-    private val mcPackage = "com.mojang.minecraftpe"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -118,14 +117,10 @@ class FeatureHubActivity : Activity() {
             status.text = "Could not prepare import copy: ${e.message ?: "storage error"}"
             return
         }
-        if (!isMinecraftInstalled()) {
-            status.text = "Saved in Content Library: ${savedCopy.name}\\nMinecraft Bedrock is not installed; import handoff skipped."
-            return
-        }
         try {
-            val view = MinecraftImportHandoff.createIntent(this, savedCopy.file, name)
-            startActivity(view)
-            status.text = "Sent to Minecraft: $name\\nThe game must show its import confirmation before the content is available."
+            val chooser = MinecraftImportHandoff.createChooser(this, savedCopy.file, name)
+            startActivity(chooser)
+            status.text = "Package ready: $name\nChoose Minecraft or another compatible app. Import is complete only after the game confirms it."
         } catch (_: ActivityNotFoundException) {
             status.text = "Minecraft has no import handler for this package on this installation. The copy remains in Content Library."
         } catch (e: Exception) {
@@ -426,11 +421,6 @@ class FeatureHubActivity : Activity() {
         }
         return uri.lastPathSegment ?: "selected file"
     }
-
-    private fun isMinecraftInstalled(): Boolean = try {
-        packageManager.getPackageInfo(mcPackage, 0)
-        true
-    } catch (_: Exception) { false }
 
     private fun showAccountInfo() {
         status.text = "ACCOUNT MANAGER\n\nMicrosoft/Xbox sign-in is not enabled yet. It requires a registered Microsoft identity application, approved redirect URI, and secure token storage. No password or token is collected by this screen."
