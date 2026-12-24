@@ -37,6 +37,13 @@ object MinecraftImportHandoff {
             setDataAndType(uri, "application/octet-stream")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(viewIntent, "Open package with Minecraft or a compatible app")
+        // Prefer Minecraft directly when Android exposes its package import handler.
+        // Keep a chooser fallback for installations that register only a generic viewer.
+        val minecraftIntent = Intent(viewIntent).setPackage("com.mojang.minecraftpe")
+        return if (minecraftIntent.resolveActivity(context.packageManager) != null) {
+            minecraftIntent
+        } else {
+            Intent.createChooser(viewIntent, "Open package with Minecraft or a compatible app")
+        }
     }
 }
