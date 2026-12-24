@@ -22,6 +22,7 @@ class FeatureHubActivity : Activity() {
     private lateinit var status: TextView
     private val pickAddon = 501
     private val pickWorld = 502
+    private val pickPatch = 503
     private val mcPackage = "com.mojang.minecraftpe"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,6 +38,7 @@ class FeatureHubActivity : Activity() {
         root.addView(label("IMPORT ADD-ONS & WORLDS", 11, Color.rgb(93, 190, 255), true))
         root.addView(button("IMPORT ADD-ON  (.mcpack / .mcaddon)") { choose(pickAddon) })
         root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
+        root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
         root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
         status = label("Ready. Choose a Bedrock package to import.", 12, Color.LTGRAY, false)
         status.setPadding(0, dp(16), 0, 0)
@@ -65,12 +67,17 @@ class FeatureHubActivity : Activity() {
         val name = displayName(uri)
         val lower = name.lowercase()
         val expected = when (requestCode) {
-            pickAddon -> lower.endsWith(".mcpack") || lower.endsWith(".mcaddon")
+            pickAddon, pickPatch -> lower.endsWith(".mcpack") || lower.endsWith(".mcaddon")
             pickWorld -> lower.endsWith(".mcworld")
             else -> false
         }
         if (!expected) {
             status.text = "Unsupported file: $name\nChoose the correct Bedrock file extension."
+            return
+        }
+        val validation = validatePackage(uri, requestCode == pickWorld)
+        if (validation != null && validation.startsWith("Validation failed:") || validation != null && (validation.startsWith("Unsafe") || validation.startsWith("World is") || validation.startsWith("Add-on is") || validation.startsWith("Not a") || validation.startsWith("Too many") || validation.startsWith("Archive exceeds") || validation.startsWith("Cannot open"))) {
+            status.text = validation
             return
         }
         if (!isMinecraftInstalled()) {
@@ -92,6 +99,42 @@ class FeatureHubActivity : Activity() {
         }
     }
 
+    private fun validatePackage(uri: Uri, world: Boolean): String? {
+        return try {
+            var entries = 0
+            var expanded = 0L
+            var manifest = false
+            var level = false
+            val input = contentResolver.openInputStream(uri) ?: return "Cannot open file."
+            java.util.zip.ZipInputStream(input).use { zip ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries++
+                    if (entries > 4000) return "Too many archive entries."
+                    val path = entry.name.replace(92.toChar(), '/')
+                    if (path.startsWith("/") || path.split("/").any { it == ".." }) return "Unsafe archive path."
+                    if (!entry.isDirectory) {
+                        while (true) {
+                            val n = zip.read(buffer)
+                            if (n <= 0) break
+                            expanded += n
+                            if (expanded > 268435456L) return "Archive exceeds 256 MB expanded size."
+                        }
+                    }
+                    if (path.equals("manifest.json", true) || path.endsWith("/manifest.json", true)) manifest = true
+                    if (path.equals("level.dat", true)) level = true
+                    zip.closeEntry()
+                }
+            }
+            if (entries == 0) return "Not a readable ZIP archive."
+            if (world && !level) return "World is missing level.dat."
+            if (!world && !manifest) return "Add-on is missing manifest.json."
+            "Validated: " + entries + " entries, " + (expanded / 1024) + " KB expanded."
+        } catch (e: Exception) {
+            "Validation failed: " + (e.message ?: "invalid archive")
+        }
+    }
     private fun displayName(uri: Uri): String {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) return c.getString(0) ?: "selected file"
