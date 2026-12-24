@@ -45,19 +45,36 @@ class FeatureHubActivity : Activity() {
             setPadding(dp(22), dp(18), dp(22), dp(18))
             setBackgroundColor(Color.rgb(8, 13, 24))
         }
-        root.addView(label("MCDROID  /  CONTENT HUB", 23, Color.WHITE, true))
-        root.addView(label("IMPORT ADD-ONS & WORLDS", 11, Color.rgb(93, 190, 255), true))
-        root.addView(button("IMPORT ADD-ON / IN-GAME MODULE") { choose(pickAddon) })
-        root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
-        root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
-        root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
-        root.addView(button("MODULE MANAGER") { showModuleManager() })
-        root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
-        root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
-        root.addView(button("IN-GAME MODULE LIBRARY") { showInGameModuleLibrary() })
-        root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
-        root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
-        root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
+        val feature = intent.getStringExtra("section") ?: "all"
+        val heading = when (feature) {
+            "modules" -> "MODULE CENTER"
+            "patches" -> "PATCH ENGINE"
+            else -> "CONTENT TOOLS"
+        }
+        root.addView(label("MCDROID  /  $heading", 23, Color.WHITE, true))
+        when (feature) {
+            "modules" -> {
+                root.addView(label("LAUNCHER & IN-GAME MODULES", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("MODULE MANAGER") { showModuleManager() })
+                root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
+                root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
+                root.addView(button("IN-GAME MODULE LIBRARY") { showInGameModuleLibrary() })
+            }
+            "patches" -> {
+                root.addView(label("MCDROID SETTINGS PATCHES", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
+                root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
+                root.addView(button("VALIDATE ADD-ON ARCHIVE") { choose(pickPatch) })
+            }
+            else -> {
+                root.addView(label("CONTENT TOOLS", 11, Color.rgb(93, 190, 255), true))
+                root.addView(button("IMPORT ADD-ON / IN-GAME MODULE") { choose(pickAddon) })
+                root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
+                root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
+                root.addView(button("PATCH ENGINE") { startActivity(Intent(this, FeatureSectionActivity::class.java).putExtra("section", "patches")) })
+                root.addView(button("MODULE CENTER") { startActivity(Intent(this, FeatureSectionActivity::class.java).putExtra("section", "modules")) })
+            }
+        }
         status = label("Ready. Choose a Bedrock package to import.", 12, Color.LTGRAY, false)
         status.setPadding(0, dp(16), 0, 0)
         root.addView(status)
