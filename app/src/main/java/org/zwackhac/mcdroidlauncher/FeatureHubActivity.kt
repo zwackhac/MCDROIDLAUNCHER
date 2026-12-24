@@ -115,27 +115,21 @@ class FeatureHubActivity : Activity() {
         val savedCopy = try {
             ImportedContentStore.add(this, uri, name, if (requestCode == pickWorld) "WORLD" else "ADD-ON")
         } catch (e: Exception) {
-            status.text = "Library copy unavailable: ${e.message ?: "storage error"}"
-            null
+            status.text = "Could not prepare import copy: ${e.message ?: "storage error"}"
+            return
         }
         if (!isMinecraftInstalled()) {
-            status.text = "Saved in Content Library: ${savedCopy?.name ?: "No copy saved"}\nMinecraft Bedrock is not installed; import handoff skipped."
+            status.text = "Saved in Content Library: ${savedCopy.name}\\nMinecraft Bedrock is not installed; import handoff skipped."
             return
         }
         try {
-            val view = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/octet-stream")
-                setPackage(mcPackage)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            val view = MinecraftImportHandoff.createIntent(this, savedCopy.file, name)
             startActivity(view)
-            status.text = "Import handoff sent: $name\n" +
-                (if (savedCopy != null) "Saved in Content Library.\n" else "Not saved in Content Library.\n") +
-                "Finish the import in Minecraft."
+            status.text = "Sent to Minecraft: $name\\nThe game must show its import confirmation before the content is available."
         } catch (_: ActivityNotFoundException) {
-            status.text = "Minecraft did not expose an import handler for this file on this device."
+            status.text = "Minecraft has no import handler for this package on this installation. The copy remains in Content Library."
         } catch (e: Exception) {
-            status.text = "Import handoff failed: ${e.message}"
+            status.text = "Import handoff failed: ${e.message ?: "could not open Minecraft"}\\nSaved copy: ${savedCopy.name}"
         }
     }
 
