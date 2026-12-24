@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -26,6 +27,7 @@ class FeatureHubActivity : Activity() {
     private val pickPatch = 503
     private val pickLauncherPatch = 504
     private val exportLibraryItem = 505
+    private val pickModule = 506
     private var pendingExport: ImportedContentStore.Item? = null
     private val mcPackage = "com.mojang.minecraftpe"
 
@@ -44,6 +46,8 @@ class FeatureHubActivity : Activity() {
         root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
         root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
         root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
+        root.addView(button("MODULE MANAGER") { showModuleManager() })
+        root.addView(button("CREATE MODULE") { createModuleDialog() })
         root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
         root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
         root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
@@ -79,6 +83,10 @@ class FeatureHubActivity : Activity() {
         val lower = name.lowercase()
         if (requestCode == pickLauncherPatch) {
             applyLauncherPatch(uri)
+            return
+        }
+        if (requestCode == pickModule) {
+            installModule(uri)
             return
         }
         val expected = when (requestCode) {
@@ -176,6 +184,100 @@ class FeatureHubActivity : Activity() {
             pendingExport = null
         }
     }
+    private fun installModule(uri: Uri) {
+        try {
+            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalArgumentException("Cannot read module file.")
+            val module = LauncherModuleManager.install(this, raw)
+            status.text = "MODULE INSTALLED: ${module.name} v${module.version}\nOpen MODULE MANAGER to enable it."
+        } catch (e: Exception) {
+            status.text = "Module rejected: ${e.message ?: "invalid module"}"
+        }
+    }
+
+    private fun chooseModuleFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+        }
+        startActivityForResult(intent, pickModule)
+    }
+
+    private fun createModuleDialog() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        val name = EditText(this).apply { hint = "Module name" }
+        val version = EditText(this).apply { hint = "Version (e.g. 1.0.0)"; setText("1.0.0") }
+        val description = EditText(this).apply { hint = "Description" }
+        val settings = EditText(this).apply {
+            hint = "Launcher settings JSON, e.g. {\\"compact_mode\\":true}"
+            minLines = 3
+            setText("{\\"compact_mode\\":true}")
+        }
+        panel.addView(name)
+        panel.addView(version)
+        panel.addView(description)
+        panel.addView(settings)
+        AlertDialog.Builder(this)
+            .setTitle("CREATE LAUNCHER MODULE")
+            .setMessage("Modules can change MCDROID-owned settings only.")
+            .setView(panel)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("CREATE") { _, _ ->
+                try {
+                    val settingsObject = org.json.JSONObject(settings.text.toString())
+                    val moduleJson = org.json.JSONObject().apply {
+                        put("manifest", org.json.JSONObject().apply {
+                            put("name", name.text.toString())
+                            put("version", version.text.toString())
+                            put("description", description.text.toString())
+                        })
+                        put("settings", settingsObject)
+                    }
+                    val module = LauncherModuleManager.install(this, moduleJson.toString())
+                    status.text = "CREATED MODULE: ${module.name}\nOpen MODULE MANAGER to enable it."
+                } catch (e: Exception) {
+                    status.text = "Module creation failed: ${e.message ?: "invalid settings"}"
+                }
+            }
+            .show()
+    }
+
+    private fun showModuleManager() {
+        val modules = LauncherModuleManager.list(this)
+        val labels = modules.map {
+            (if (it.enabled) "[ON] " else "[OFF] ") + it.name + "  •  v" + it.version
+        }.toTypedArray()
+        val actions = arrayOf("ENABLE / DISABLE", "REMOVE MODULE", "IMPORT MODULE JSON", "CLOSE")
+        AlertDialog.Builder(this)
+            .setTitle("MODULE MANAGER  •  ${modules.size} MODULE(S)")
+            .setItems(labels) { _, which ->
+                val module = modules[which]
+                AlertDialog.Builder(this)
+                    .setTitle(module.name)
+                    .setMessage("Version: ${module.version}\n${module.description}\n\nApplies launcher-owned settings only.")
+                    .setNegativeButton("CLOSE", null)
+                    .setNeutralButton(if (module.enabled) "DISABLE" else "ENABLE") { _, _ ->
+                        try {
+                            LauncherModuleManager.setEnabled(this, module.id, !module.enabled)
+                            status.text = if (module.enabled) "Module disabled: ${module.name}" else "Module enabled: ${module.name}"
+                        } catch (e: Exception) {
+                            status.text = "Module state change failed: ${e.message}"
+                        }
+                    }
+                    .setPositiveButton("REMOVE") { _, _ ->
+                        val removed = LauncherModuleManager.remove(this, module.id)
+                        status.text = if (removed) "Removed module: ${module.name}" else "Module not found."
+                    }
+                    .show()
+            }
+            .setPositiveButton("IMPORT JSON") { _, _ -> chooseModuleFile() }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
     private fun applyLauncherPatch(uri: Uri) {
         try {
             val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
