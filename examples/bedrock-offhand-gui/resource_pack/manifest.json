@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "MCDROID Offhand GUI Resources",
+    "description": "Resources for the MCDROID Offhand GUI behavior pack.",
+    "uuid": "a3a8a22d-17e1-41bb-93a2-4cc0eaa5bb3c",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 80]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "5a12c9b1-9c73-43ac-8b0e-87a0c3a5f911",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "bcd27b62-94c9-4e55-9a54-9c20f38f2a11",
+      "version": [1, 0, 0]
+    }
+  ]
+}
