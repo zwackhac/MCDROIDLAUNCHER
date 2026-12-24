@@ -165,15 +165,18 @@ object LauncherModuleManager {
         val keys = settings.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            require(key.matches(Regex("[a-zA-Z][a-zA-Z0-9_.-]{0,63}"))) {
-                "Invalid launcher setting key: $key"
+            require(key == "ui.compact_mode" || key == "ui.accent_color") {
+                "Unsupported module setting: $key. Supported: ui.compact_mode, ui.accent_color."
             }
             val value = settings.get(key)
-            require(value is Boolean || value is String || value is Number) {
-                "Only string, number, and boolean settings are supported."
+            when (key) {
+                "ui.compact_mode" -> require(value is Boolean) {
+                    "ui.compact_mode must be true or false."
+                }
+                "ui.accent_color" -> require(value is String && value.matches(Regex("#[0-9A-Fa-f]{6}"))) {
+                    "ui.accent_color must be a hex color such as #33AAFF."
+                }
             }
-            if (value is String) require(value.length <= 512) { "Setting value is too long." }
-            if (value is Number) require(value.toDouble().isFinite()) { "Setting number must be finite." }
         }
     }
 
