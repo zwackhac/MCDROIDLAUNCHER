@@ -1,0 +1,42 @@
+package org.zwackhac.mcdroidlauncher
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
+
+/** Prepares a correctly named Bedrock package and grants Minecraft temporary read access. */
+object MinecraftImportHandoff {
+    private const val AUTHORITY_SUFFIX = ".minecraftimport.provider"
+    private val allowedExtensions = setOf("mcpack", "mcaddon", "mcworld")
+
+    fun createIntent(context: Context, source: File, displayName: String): Intent {
+        require(source.isFile && source.length() > 0L) { "Saved package is missing or empty." }
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+        require(extension in allowedExtensions) { "Unsupported Minecraft package extension." }
+
+        val directory = File(context.cacheDir, "minecraft-import").apply { mkdirs() }
+        val safeBase = displayName.substringBeforeLast('.', "content")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .take(72)
+            .ifBlank { "content" }
+        val handoffFile = File(directory, "${safeBase}_${UUID.randomUUID()}.$extension")
+        source.inputStream().use { input ->
+            handoffFile.outputStream().use { output -> input.copyTo(output) }
+        }
+        check(handoffFile.length() == source.length()) { "Could not prepare complete package copy." }
+
+        val uri: Uri = FileProvider.getUriForFile(
+            context,
+            context.packageName + AUTHORITY_SUFFIX,
+            handoffFile
+        )
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/octet-stream")
+            setPackage("com.mojang.minecraftpe")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+}
