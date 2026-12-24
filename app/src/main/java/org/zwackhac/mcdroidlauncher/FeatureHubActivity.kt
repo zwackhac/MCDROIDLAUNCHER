@@ -1,6 +1,7 @@
 package org.zwackhac.mcdroidlauncher
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
@@ -39,6 +40,7 @@ class FeatureHubActivity : Activity() {
         root.addView(label("IMPORT ADD-ONS & WORLDS", 11, Color.rgb(93, 190, 255), true))
         root.addView(button("IMPORT ADD-ON  (.mcpack / .mcaddon)") { choose(pickAddon) })
         root.addView(button("IMPORT WORLD  (.mcworld)") { choose(pickWorld) })
+        root.addView(button("CONTENT LIBRARY") { showContentLibrary() })
         root.addView(button("PATCH ENGINE  /  VALIDATE ADD-ON") { choose(pickPatch) })
         root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
         root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
@@ -83,7 +85,7 @@ class FeatureHubActivity : Activity() {
             return
         }
         val validation = validatePackage(uri, requestCode == pickWorld)
-        if (validation != null && validation.startsWith("Validation failed:") || validation != null && (validation.startsWith("Unsafe") || validation.startsWith("World is") || validation.startsWith("Add-on is") || validation.startsWith("Not a") || validation.startsWith("Too many") || validation.startsWith("Archive exceeds") || validation.startsWith("Cannot open"))) {
+        if (validation != null && !validation.startsWith("Validated:")) {
             status.text = validation
             return
         }
@@ -104,6 +106,33 @@ class FeatureHubActivity : Activity() {
         } catch (e: Exception) {
             status.text = "Import handoff failed: ${e.message}"
         }
+    }
+
+    private fun showContentLibrary() {
+        val items = ImportedContentStore.list(this)
+        if (items.isEmpty()) {
+            status.text = "CONTENT LIBRARY\\n\\nNo saved packages yet. Import an add-on or world first."
+            return
+        }
+        val labels = items.map {
+            "${it.kind}  •  ${it.name}  •  ${it.bytes / 1024} KB"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("CONTENT LIBRARY")
+            .setItems(labels) { _, which ->
+                val item = items[which]
+                AlertDialog.Builder(this)
+                    .setTitle(item.name)
+                    .setMessage("${item.kind}\\n${item.bytes / 1024} KB\\n\\nSaved inside MCDROID app storage. Removing it only deletes this saved copy.")
+                    .setNegativeButton("CLOSE", null)
+                    .setNeutralButton("DELETE COPY") { _, _ ->
+                        val removed = ImportedContentStore.remove(this, item.id)
+                        status.text = if (removed) "Removed saved copy: ${item.name}" else "Could not remove saved copy."
+                    }
+                    .show()
+            }
+            .setPositiveButton("CLOSE", null)
+            .show()
     }
 
     private fun applyLauncherPatch(uri: Uri) {
