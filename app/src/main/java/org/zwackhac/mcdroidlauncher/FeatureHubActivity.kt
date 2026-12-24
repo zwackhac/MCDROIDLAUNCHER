@@ -101,7 +101,7 @@ class FeatureHubActivity : Activity() {
                 if (requestCode == pickWorld) "WORLD" else "ADD-ON"
             )
         } catch (e: Exception) {
-            status.text = "Library copy unavailable: ${e.message ?: "storage error"}\\nTrying Minecraft import anyway..."
+            status.text = "Library copy unavailable: ${e.message ?: "storage error"}\nTrying Minecraft import anyway..."
             null
         }
         try {
@@ -111,7 +111,9 @@ class FeatureHubActivity : Activity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(view)
-            status.text = "Import handoff sent: $name\nFinish the import in Minecraft."
+            status.text = "Import handoff sent: $name\n" +
+                (if (savedCopy != null) "Saved in Content Library.\n" else "Not saved in Content Library.\n") +
+                "Finish the import in Minecraft."
         } catch (_: ActivityNotFoundException) {
             status.text = "Minecraft did not expose an import handler for this file on this device."
         } catch (e: Exception) {
