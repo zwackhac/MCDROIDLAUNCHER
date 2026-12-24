@@ -64,7 +64,7 @@ object ModulePackBuilder {
                 .put("version", org.json.JSONArray(listOf(1, 0, 0)))))
             put("dependencies", org.json.JSONArray().put(JSONObject()
                 .put("uuid", bpHeader)
-                .put("version", org.json.JSONArray(listOf(1, 0, 0))))
+                .put("version", org.json.JSONArray(listOf(1, 0, 0)))))
         }.toString(2)
 
         val item = JSONObject().apply {
