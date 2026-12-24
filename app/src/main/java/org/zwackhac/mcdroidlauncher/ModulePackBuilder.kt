@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 
 /** Creates a .mcaddon using fixed, allow-listed Script API actions. */
 object ModulePackBuilder {
-    enum class Action { OFFHAND_SWAP, SEND_MESSAGE }
+    enum class Action { OFFHAND_SWAP, SEND_MESSAGE, ZOOM_MENU }
 
     fun build(
         context: Context,
@@ -26,7 +26,7 @@ object ModulePackBuilder {
         val title = menuTitle.trim().take(40).ifBlank { safeName }
         val body = menuBody.trim().take(180).ifBlank { "Choose an action." }
         val label = buttonLabel.trim().take(40).ifBlank {
-            if (action == Action.OFFHAND_SWAP) "MOVE / SWAP TO OFFHAND" else "SEND MESSAGE"
+            when (action) { Action.OFFHAND_SWAP -> "MOVE / SWAP TO OFFHAND"; Action.SEND_MESSAGE -> "SEND MESSAGE"; Action.ZOOM_MENU -> "OPEN ZOOM CONTROLS" }
         }
         val chatMessage = message.trim().take(180)
 
@@ -96,6 +96,29 @@ object ModulePackBuilder {
             const CHAT_MESSAGE = ${JSONObject.quote(chatMessage)};
 
             function runConfiguredAction(player) {
+              if (ACTION === "ZOOM_MENU") {
+                new ActionFormData().title(MENU_TITLE).body("Choose your camera zoom level.")
+                  .button("ZOOM 1.5x")
+                  .button("ZOOM 2x")
+                  .button("ZOOM 3x")
+                  .button("RESET ZOOM")
+                  .button("CLOSE")
+                  .show(player)
+                  .then((response) => {
+                    if (response.canceled) return;
+                    try {
+                      if (response.selection === 0) player.runCommand("camera @s fov_set 50 0.25 in_out_quad");
+                      else if (response.selection === 1) player.runCommand("camera @s fov_set 35 0.25 in_out_quad");
+                      else if (response.selection === 2) player.runCommand("camera @s fov_set 25 0.25 in_out_quad");
+                      else if (response.selection === 3) player.runCommand("camera @s fov_clear 0.25 in_out_quad");
+                    } catch (error) {
+                      player.sendMessage("§cMCDROID Zoom: Camera command failed. Check that cheats are enabled and your game version supports custom FOV.");
+                      console.warn("MCDROID Zoom command failed: " + error);
+                    }
+                  })
+                  .catch((error) => console.warn("MCDROID Zoom menu error: " + error));
+                return;
+              }
               if (ACTION === "SEND_MESSAGE") {
                 player.sendMessage("§a" + CHAT_MESSAGE);
                 return;
