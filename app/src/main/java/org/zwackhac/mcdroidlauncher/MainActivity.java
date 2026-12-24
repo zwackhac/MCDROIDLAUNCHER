@@ -1,8 +1,11 @@
 package org.zwackhac.mcdroidlauncher;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,279 +15,240 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.widget.Toast;
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 
 public class MainActivity extends Activity {
-    private static final int PICK_LOG = 41;
-    private static final String MINECRAFT_PACKAGE = "com.mojang.minecraftpe";
-    private TextView output;
-    private TextView gameStatus;
+    private static final String MC = "com.mojang.minecraftpe";
+    private TextView status, output, deviceInfo;
+    private LinearLayout root, side, center, right;
+    private int bg = Color.rgb(4, 12, 28), panel = Color.rgb(8, 25, 51);
+    private int blue = Color.rgb(0, 155, 255), cyan = Color.rgb(0, 225, 255);
+    private int muted = Color.rgb(174, 199, 228);
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(8, 13, 24));
-        getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
-        buildDashboard();
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+        buildUi();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        refreshGameStatus();
+        refreshStatus();
     }
 
-    private void buildDashboard() {
-        LinearLayout root = new LinearLayout(this);
+    private void buildUi() {
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setPadding(dp(18), dp(14), dp(18), dp(14));
-        root.setBackgroundColor(Color.rgb(8, 13, 24));
+        root.setPadding(dp(8), dp(6), dp(8), dp(6));
+        root.setBackgroundColor(bg);
 
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.setPadding(dp(18), dp(16), dp(18), dp(14));
-        left.setBackground(panel(Color.rgb(15, 25, 43), dp(18)));
-        root.addView(left, new LinearLayout.LayoutParams(0, -1, 0.43f));
+        side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setPadding(dp(8), dp(8), dp(8), dp(5));
+        root.addView(side, new LinearLayout.LayoutParams(dp(112), -1));
+        TextView brand = label("◆ MCDROID\n   LAUNCHER", 19, Color.WHITE, true);
+        side.addView(brand);
+        TextView version = label("BEDROCK CONTROL  •  0.4.0", 7, cyan, true);
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1, -2);
+        vp.topMargin = dp(3);
+        side.addView(version, vp);
+        View line = new View(this);
+        line.setBackgroundColor(Color.rgb(0, 93, 160));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
+        lp.topMargin = dp(9); lp.bottomMargin = dp(8);
+        side.addView(line, lp);
+        nav("⌂", "Home", true, v -> showHome());
+        nav("✣", "Mod Loader", false, v -> openHub());
+        nav("⬡", "World Import", false, v -> openHub());
+        nav("●", "Account", false, v -> openHub());
+        nav("⚙", "Settings", false, v -> showSettings());
+        nav("ⓘ", "About", false, v -> showAbout());
+        View spacer = new View(this);
+        side.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
+        side.addView(label("MCDROID Launcher\nv0.4.0", 9, cyan, true));
 
-        TextView brand = text("MCDROID", 27, Color.WHITE, true);
-        left.addView(brand);
-        TextView sub = text("BEDROCK CONTROL CENTER  /  0.2.0", 9, Color.rgb(93, 190, 255), true);
-        LinearLayout.LayoutParams subp = new LinearLayout.LayoutParams(-1, -2);
-        subp.topMargin = dp(4);
-        left.addView(sub, subp);
+        center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setPadding(dp(7), dp(2), dp(7), dp(2));
+        root.addView(center, new LinearLayout.LayoutParams(0, -1, 2.55f));
 
-        View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(37, 59, 84));
-        LinearLayout.LayoutParams divp = new LinearLayout.LayoutParams(-1, dp(1));
-        divp.topMargin = dp(14);
-        divp.bottomMargin = dp(13);
-        left.addView(divider, divp);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        center.addView(header, new LinearLayout.LayoutParams(-1, dp(30)));
+        TextView greeting = label("YOUR BEDROCK HUB", 11, Color.WHITE, true);
+        header.addView(greeting, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView account = pill("●  Account");
+        header.addView(account);
 
-        left.addView(text("MINECRAFT BEDROCK", 16, Color.WHITE, true));
-        gameStatus = text("Checking installation…", 11, Color.rgb(190, 205, 225), false);
-        gameStatus.setPadding(0, dp(7), 0, dp(10));
-        left.addView(gameStatus);
+        LinearLayout hero = new LinearLayout(this);
+        hero.setGravity(Gravity.CENTER);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(8), dp(7), dp(8), dp(7));
+        hero.setBackground(gradient(new int[]{Color.rgb(16, 75, 126), Color.rgb(8, 27, 59)}, dp(12), blue));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, 0, 1.0f);
+        hp.topMargin = dp(5);
+        center.addView(hero, hp);
+        hero.addView(label("MINECRAFT  BEDROCK", 19, Color.WHITE, true));
+        hero.addView(label("READY TO PLAY?", 14, Color.WHITE, true));
+        TextView tagline = label("Launch, mod, and explore!", 10, cyan, true);
+        hero.addView(tagline);
+        TextView play = button("▶   PLAY MINECRAFT", true, v -> launchMinecraft());
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, dp(38));
+        pp.leftMargin = dp(42); pp.rightMargin = dp(42); pp.topMargin = dp(8);
+        hero.addView(play, pp);
 
-        TextView launch = actionButton("▶   PLAY MINECRAFT", true, v -> launchMinecraft());
-        LinearLayout.LayoutParams launchp = new LinearLayout.LayoutParams(-1, dp(48));
-        launchp.topMargin = dp(2);
-        left.addView(launch, launchp);
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(74));
+        tp.topMargin = dp(6);
+        center.addView(tiles, tp);
+        tile(tiles, "✣", "Mod Loader", "Import add-ons", v -> openHub(), new int[]{0xff5020a9, 0xff171b55});
+        tile(tiles, "⬡", "World Import", "Open .mcworld", v -> openHub(), new int[]{0xff087c70, 0xff082d42});
+        tile(tiles, "●", "Account", "Microsoft sign-in", v -> openHub(), new int[]{0xff0758b9, 0xff091c51});
 
-        TextView store = actionButton("＋   OFFICIAL STORE", false, v -> openStore());
-        LinearLayout.LayoutParams storep = new LinearLayout.LayoutParams(-1, dp(42));
-        storep.topMargin = dp(8);
-        left.addView(store, storep);
+        right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setPadding(dp(5), dp(2), 0, dp(2));
+        root.addView(right, new LinearLayout.LayoutParams(0, -1, 1.15f));
+        TextView top = label("●  GAME STATUS", 12, Color.WHITE, true);
+        top.setPadding(dp(9), dp(8), dp(5), dp(5));
+        top.setBackground(round(panel, dp(10), cyan));
+        right.addView(top);
+        status = label("Checking Minecraft…", 10, muted, true);
+        status.setPadding(dp(9), dp(7), dp(5), dp(5));
+        right.addView(status);
+        TextView refresh = button("↻  Check status", false, v -> refreshStatus());
+        right.addView(refresh, new LinearLayout.LayoutParams(-1, dp(30)));
 
-        TextView note = text("Launcher companion for your installed game. No game files are downloaded or modified.", 10, Color.rgb(132, 153, 180), false);
-        note.setPadding(0, dp(14), 0, 0);
-        left.addView(note);
-
-        LinearLayout rightColumn = new LinearLayout(this);
-        rightColumn.setOrientation(LinearLayout.VERTICAL);
-        rightColumn.setPadding(dp(14), 0, 0, 0);
-        root.addView(rightColumn, new LinearLayout.LayoutParams(0, -1, 0.57f));
-
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        rightColumn.addView(top, new LinearLayout.LayoutParams(-1, dp(38)));
-        TextView tools = text("QUICK TOOLS", 14, Color.WHITE, true);
-        top.addView(tools, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView refresh = actionButton("↻  REFRESH", false, v -> refreshGameStatus());
-        top.addView(refresh, new LinearLayout.LayoutParams(dp(112), dp(34)));
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams actionsp = new LinearLayout.LayoutParams(-1, dp(88));
-        actionsp.topMargin = dp(8);
-        rightColumn.addView(actions, actionsp);
-        addTool(actions, "DEVICE INFO", "Android • CPU • Storage", v -> showDeviceInfo(), 1);
-        addTool(actions, "CRASH LOG", "Import and scan a log", v -> chooseLog(), 1);
-        addTool(actions, "MODS & WORLDS", "Import Bedrock files", v -> openContentHub(), 1);
-
-        output = text("SYSTEM OUTPUT\nReady. Select a tool or launch Minecraft.", 11, Color.rgb(190, 207, 229), false);
-        output.setGravity(Gravity.TOP | Gravity.START);
-        output.setPadding(dp(14), dp(12), dp(14), dp(12));
-        output.setBackground(panel(Color.rgb(13, 23, 39), dp(14)));
-        LinearLayout.LayoutParams outp = new LinearLayout.LayoutParams(-1, 0, 1);
-        outp.topMargin = dp(10);
-        rightColumn.addView(output, outp);
-
-        TextView footer = text("MCDROID  •  INDEPENDENT PROJECT  •  NOT AFFILIATED WITH MOJANG / MICROSOFT", 8, Color.rgb(104, 125, 151), false);
+        TextView devTitle = label("▣  DEVICE INFO", 12, Color.WHITE, true);
+        devTitle.setPadding(dp(9), dp(8), dp(5), dp(4));
+        devTitle.setBackground(round(panel, dp(10), blue));
+        LinearLayout.LayoutParams dtp = new LinearLayout.LayoutParams(-1, -2);
+        dtp.topMargin = dp(7);
+        right.addView(devTitle, dtp);
+        deviceInfo = label(deviceSummary(), 9, muted, false);
+        deviceInfo.setPadding(dp(9), dp(6), dp(5), dp(7));
+        right.addView(deviceInfo);
+        TextView news = label("◀  MCDROID NEWS\n\nLauncher companion for Minecraft Bedrock.\n\nAdd-ons and worlds are handed to the installed Minecraft app.", 9, muted, false);
+        news.setPadding(dp(9), dp(8), dp(7), dp(7));
+        news.setBackground(round(panel, dp(10), Color.rgb(65, 73, 210)));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, 0, 1);
+        np.topMargin = dp(6);
+        right.addView(news, np);
+        TextView footer = label("✓  LAUNCHER READY", 9, Color.rgb(50, 230, 125), true);
         footer.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams footp = new LinearLayout.LayoutParams(-1, dp(22));
-        rightColumn.addView(footer, footp);
+        right.addView(footer, new LinearLayout.LayoutParams(-1, dp(25)));
 
         setContentView(root);
-        refreshGameStatus();
+        refreshStatus();
     }
 
-    private void addTool(LinearLayout parent, String title, String detail, View.OnClickListener click, float weight) {
+    private void nav(String icon, String name, boolean selected, View.OnClickListener click) {
+        TextView item = label(icon + "  " + name, 11, selected ? Color.WHITE : muted, true);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8), 0, dp(3), 0);
+        item.setBackground(round(selected ? Color.rgb(0, 86, 170) : Color.TRANSPARENT, dp(9),
+                selected ? cyan : Color.rgb(19, 48, 78)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(34));
+        p.topMargin = dp(4);
+        side.addView(item, p);
+        item.setOnClickListener(click);
+    }
+
+    private void tile(LinearLayout parent, String icon, String title, String sub,
+                      View.OnClickListener click, int[] colors) {
         LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(11), dp(9), dp(8), dp(8));
-        card.setBackground(panel(Color.rgb(21, 37, 59), dp(13)));
-        card.setClickable(true);
-        card.setFocusable(true);
+        card.setBackground(gradient(colors, dp(10), cyan));
+        card.setPadding(dp(3), dp(4), dp(3), dp(3));
         card.setOnClickListener(click);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, weight);
-        p.rightMargin = dp(7);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+        p.rightMargin = dp(5);
         parent.addView(card, p);
-        card.addView(text(title, 10, Color.rgb(105, 195, 255), true));
-        TextView d = text(detail, 9, Color.rgb(184, 201, 222), false);
-        d.setPadding(0, dp(5), 0, 0);
-        card.addView(d);
+        card.addView(label(icon + "  " + title, 10, Color.WHITE, true));
+        card.addView(label(sub, 8, muted, false));
     }
 
-    private TextView actionButton(String label, boolean primary, View.OnClickListener click) {
-        TextView b = text(label, 11, primary ? Color.rgb(7, 21, 35) : Color.rgb(190, 220, 247), true);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(panel(primary ? Color.rgb(80, 190, 255) : Color.rgb(25, 45, 70), dp(12)));
-        b.setClickable(true);
-        b.setFocusable(true);
-        b.setOnClickListener(click);
-        return b;
+    private TextView pill(String text) {
+        TextView t = label(text, 9, Color.WHITE, true);
+        t.setPadding(dp(8), dp(5), dp(8), dp(5));
+        t.setBackground(round(panel, dp(15), blue));
+        return t;
     }
 
-    private TextView text(String value, int size, int color, boolean bold) {
+    private TextView button(String value, boolean primary, View.OnClickListener action) {
+        TextView t = label(value, 10, Color.WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(round(primary ? blue : Color.rgb(17, 45, 83), dp(9), primary ? cyan : blue));
+        t.setOnClickListener(action);
+        return t;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextColor(color);
-        t.setTextSize(size);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
         t.setTypeface(Typeface.DEFAULT, bold ? Typeface.BOLD : Typeface.NORMAL);
         return t;
     }
 
-    private GradientDrawable panel(int color, int radius) {
+    private GradientDrawable round(int color, int radius, int stroke) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
+        d.setColor(color); d.setCornerRadius(radius);
+        d.setStroke(dp(1), stroke);
         return d;
     }
 
-    private boolean isMinecraftInstalled() {
-        try {
-            getPackageManager().getApplicationInfo(MINECRAFT_PACKAGE, 0);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
+    private GradientDrawable gradient(int[] colors, int radius, int stroke) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        d.setCornerRadius(radius); d.setStroke(dp(1), stroke);
+        return d;
     }
 
-    private void refreshGameStatus() {
-        if (gameStatus == null) return;
-        if (isMinecraftInstalled()) {
-            gameStatus.setText("●  INSTALLED  —  Ready to launch");
-            gameStatus.setTextColor(Color.rgb(113, 224, 164));
-        } else {
-            gameStatus.setText("●  NOT FOUND  —  Install from the official store");
-            gameStatus.setTextColor(Color.rgb(255, 190, 112));
-        }
+    private String deviceSummary() {
+        String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Unknown";
+        StatFs fs = new StatFs(getFilesDir().getAbsolutePath());
+        long free = fs.getAvailableBytes() / (1024 * 1024);
+        return "Android " + Build.VERSION.RELEASE + "\n" + abi + "\n" + free + " MB app storage free";
+    }
+
+    private boolean installed() {
+        try { getPackageManager().getApplicationInfo(MC, 0); return true; }
+        catch (Exception e) { return false; }
+    }
+
+    private void refreshStatus() {
+        if (status == null) return;
+        status.setText(installed() ? "✓  Minecraft installed\nReady to launch" : "!  Minecraft not found\nInstall the official app");
+        status.setTextColor(installed() ? Color.rgb(48, 230, 125) : Color.rgb(255, 185, 90));
+        if (deviceInfo != null) deviceInfo.setText(deviceSummary());
     }
 
     private void launchMinecraft() {
-        Intent launch = getPackageManager().getLaunchIntentForPackage(MINECRAFT_PACKAGE);
-        if (launch == null) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(MC);
+        if (i == null) {
             Toast.makeText(this, "Minecraft Bedrock is not installed.", Toast.LENGTH_LONG).show();
-            refreshGameStatus();
-            output.setText("LAUNCH FAILED\nMinecraft Bedrock package was not found. Install the official app, then tap Refresh.");
             return;
         }
-        try {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(launch);
-            output.setText("LAUNCH\nLaunch request sent to Minecraft Bedrock.");
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Could not open Minecraft.", Toast.LENGTH_LONG).show();
-        }
+        try { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
+        catch (ActivityNotFoundException e) { Toast.makeText(this, "Unable to launch Minecraft.", Toast.LENGTH_LONG).show(); }
     }
 
-    private void openStore() {
-        Uri market = Uri.parse("market://details?id=" + MINECRAFT_PACKAGE);
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, market));
-        } catch (ActivityNotFoundException e) {
-            startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=" + MINECRAFT_PACKAGE)));
-        }
+    private void openHub() { startActivity(new Intent(this, FeatureHubActivity.class)); }
+    private void showHome() { buildUi(); }
+    private void showSettings() {
+        new android.app.AlertDialog.Builder(this).setTitle("MCDROID Settings")
+                .setMessage("Landscape dashboard is enabled. ARMv7a and ARM64-v8a builds are configured.")
+                .setPositiveButton("OK", null).show();
     }
-
-    private void openContentHub() {
-        startActivity(new Intent(this, FeatureHubActivity.class));
+    private void showAbout() {
+        new android.app.AlertDialog.Builder(this).setTitle("About MCDROID")
+                .setMessage("MCDROID Launcher v0.4.0\nAn independent launcher companion for Minecraft Bedrock.")
+                .setPositiveButton("OK", null).show();
     }
-
-    private void openSource() {
-        startActivity(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://github.com/0Sombra666/LeviLaunchroidUnlocked")));
-    }
-
-    private void showDeviceInfo() {
-        try {
-            StatFs fs = new StatFs(getFilesDir().getAbsolutePath());
-            long freeBytes = fs.getAvailableBytes();
-            String abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "Unknown";
-            output.setText("DEVICE DIAGNOSTICS\n\n"
-                    + "Manufacturer: " + Build.MANUFACTURER + "\n"
-                    + "Model: " + Build.MODEL + "\n"
-                    + "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
-                    + "Primary ABI: " + abi + "\n"
-                    + "App storage available: " + (freeBytes / (1024 * 1024)) + " MB\n"
-                    + "Minecraft installed: " + (isMinecraftInstalled() ? "Yes" : "No") + "\n\n"
-                    + "Device details do not guarantee game compatibility.");
-        } catch (Exception e) {
-            output.setText("Could not read device information: " + e.getMessage());
-        }
-    }
-
-    private void chooseLog() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.setType("text/*");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(intent, PICK_LOG);
-    }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_LOG || resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        try (InputStream in = getContentResolver().openInputStream(data.getData());
-             BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
-            StringBuilder content = new StringBuilder();
-            String line;
-            int lines = 0;
-            while ((line = reader.readLine()) != null && lines < 12000) {
-                content.append(line).append('\n');
-                lines++;
-            }
-            String log = content.toString();
-            StringBuilder findings = new StringBuilder("CRASH LOG ANALYSIS\nLines read: ").append(lines).append("\n\n");
-            int matches = 0;
-            matches += addFinding(findings, log, "FATAL EXCEPTION", "Android fatal exception");
-            matches += addFinding(findings, log, "SIGSEGV", "Native segmentation fault");
-            matches += addFinding(findings, log, "UnsatisfiedLinkError", "Native library load/link error");
-            matches += addFinding(findings, log, "OutOfMemoryError", "Memory allocation failure");
-            matches += addFinding(findings, log, "ANR", "Application Not Responding marker");
-            if (matches == 0) findings.append("No common crash signature found. Basic keyword scan only.");
-            else findings.append("\nKeyword matches only — not a complete diagnosis.");
-            output.setText(findings.toString());
-        } catch (Exception e) {
-            output.setText("Unable to read this log: " + e.getMessage());
-        }
-    }
-
-    private int addFinding(StringBuilder out, String log, String needle, String label) {
-        if (log.toLowerCase().contains(needle.toLowerCase())) {
-            out.append("• ").append(label).append(" (").append(needle).append(")\n");
-            return 1;
-        }
-        return 0;
-    }
-
     private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+        return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
     }
 }
