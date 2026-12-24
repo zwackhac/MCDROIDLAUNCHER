@@ -212,9 +212,9 @@ class FeatureHubActivity : Activity() {
         val version = EditText(this).apply { hint = "Version (e.g. 1.0.0)"; setText("1.0.0") }
         val description = EditText(this).apply { hint = "Description" }
         val settings = EditText(this).apply {
-            hint = "Launcher settings JSON, e.g. {\\"compact_mode\\":true}"
+            hint = """Launcher settings JSON, e.g. {"ui.compact_mode":true}"""
             minLines = 3
-            setText("{\\"compact_mode\\":true}")
+            setText("""{"ui.compact_mode":true}""")
         }
         panel.addView(name)
         panel.addView(version)
@@ -250,7 +250,6 @@ class FeatureHubActivity : Activity() {
         val labels = modules.map {
             (if (it.enabled) "[ON] " else "[OFF] ") + it.name + "  •  v" + it.version
         }.toTypedArray()
-        val actions = arrayOf("ENABLE / DISABLE", "REMOVE MODULE", "IMPORT MODULE JSON", "CLOSE")
         AlertDialog.Builder(this)
             .setTitle("MODULE MANAGER  •  ${modules.size} MODULE(S)")
             .setItems(labels) { _, which ->
