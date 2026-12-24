@@ -49,22 +49,26 @@ object ModulePackBuilder {
                 .put(JSONObject().put("module_name", "@minecraft/server-ui").put("version", "2.0.0")))
         }.toString(2)
 
+        val rpDependency = JSONObject().apply {
+            put("uuid", bpHeader)
+            put("version", org.json.JSONArray().put(1).put(0).put(0))
+        }
+        val rpModule = JSONObject().apply {
+            put("type", "resources")
+            put("uuid", UUID.randomUUID().toString())
+            put("version", org.json.JSONArray().put(1).put(0).put(0))
+        }
         val rpManifest = JSONObject().apply {
             put("format_version", 2)
             put("header", JSONObject().apply {
                 put("name", "$safeName Resources")
                 put("description", "Resource pack for $safeName.")
                 put("uuid", rpHeader)
-                put("version", org.json.JSONArray(listOf(1, 0, 0)))
-                put("min_engine_version", org.json.JSONArray(listOf(1, 21, 80)))
+                put("version", org.json.JSONArray().put(1).put(0).put(0))
+                put("min_engine_version", org.json.JSONArray().put(1).put(21).put(80))
             })
-            put("modules", org.json.JSONArray().put(JSONObject()
-                .put("type", "resources")
-                .put("uuid", UUID.randomUUID().toString())
-                .put("version", org.json.JSONArray(listOf(1, 0, 0)))))
-            put("dependencies", org.json.JSONArray().put(JSONObject()
-                .put("uuid", bpHeader)
-                .put("version", org.json.JSONArray(listOf(1, 0, 0)))))
+            put("modules", org.json.JSONArray().put(rpModule))
+            put("dependencies", org.json.JSONArray().put(rpDependency))
         }.toString(2)
 
         val item = JSONObject().apply {
