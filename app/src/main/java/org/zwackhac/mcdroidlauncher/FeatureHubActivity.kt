@@ -31,8 +31,10 @@ class FeatureHubActivity : Activity() {
     private val exportLibraryItem = 505
     private val pickModule = 506
     private val exportModulePack = 507
+    private val exportStoredModule = 508
     private var pendingExport: ImportedContentStore.Item? = null
     private var pendingModulePack: java.io.File? = null
+    private var pendingStoredModule: ModulePackStore.Item? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +54,7 @@ class FeatureHubActivity : Activity() {
         root.addView(button("MODULE MANAGER") { showModuleManager() })
         root.addView(button("CREATE LAUNCHER MODULE") { createModuleDialog() })
         root.addView(button("IN-GAME MODULE BUILDER  (.mcaddon)") { createInGameModuleDialog() })
+        root.addView(button("IN-GAME MODULE LIBRARY") { showInGameModuleLibrary() })
         root.addView(button("APPLY LAUNCHER PATCH  (.json)") { choose(pickLauncherPatch) })
         root.addView(button("ROLL BACK LAST PATCH") { rollbackLauncherPatch() })
         root.addView(button("ACCOUNT MANAGER") { showAccountInfo() })
@@ -85,6 +88,10 @@ class FeatureHubActivity : Activity() {
         }
         if (requestCode == exportModulePack) {
             exportBuiltModule(uri)
+            return
+        }
+        if (requestCode == exportStoredModule) {
+            exportStoredModule(uri)
             return
         }
         val name = displayName(uri)
@@ -324,6 +331,7 @@ class FeatureHubActivity : Activity() {
                         selectedAction,
                         message.text.toString()
                     )
+                    val stored = ModulePackStore.add(this, file, moduleName.text.toString().trim().ifBlank { file.name } + ".mcaddon")
                     pendingModulePack = file
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
@@ -331,12 +339,67 @@ class FeatureHubActivity : Activity() {
                         putExtra(Intent.EXTRA_TITLE, file.name)
                     }
                     startActivityForResult(intent, exportModulePack)
-                    status.text = "Module built. Choose where to save the .mcaddon file."
+                    status.text = "Module built and saved in MCDROID's In-Game Module Library. Choose where to export the .mcaddon file."
                 } catch (e: Exception) {
                     status.text = "Module build failed: ${e.message ?: "builder error"}"
                 }
             }
             .show()
+    }
+
+
+    private fun showInGameModuleLibrary() {
+        val modules = ModulePackStore.list(this)
+        if (modules.isEmpty()) {
+            status.text = "IN-GAME MODULE LIBRARY\\n\\nNo generated modules yet. Use IN-GAME MODULE BUILDER first."
+            return
+        }
+        val labels = modules.map { "${it.name}  •  ${it.bytes / 1024} KB" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("IN-GAME MODULE LIBRARY  •  ${modules.size}")
+            .setItems(labels) { _, which ->
+                val module = modules[which]
+                AlertDialog.Builder(this)
+                    .setTitle(module.name)
+                    .setMessage("Stored in MCDROID\\n${module.bytes / 1024} KB\\n\\nThis is a saved .mcaddon copy. Minecraft import and activation must be confirmed inside Minecraft.")
+                    .setNegativeButton("CLOSE", null)
+                    .setNeutralButton("DELETE COPY") { _, _ ->
+                        status.text = if (ModulePackStore.remove(this, module.id)) {
+                            "Removed stored module: ${module.name}"
+                        } else {
+                            "Could not remove stored module."
+                        }
+                    }
+                    .setPositiveButton("EXPORT") { _, _ ->
+                        pendingStoredModule = module
+                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/octet-stream"
+                            putExtra(Intent.EXTRA_TITLE, module.name)
+                        }
+                        startActivityForResult(intent, exportStoredModule)
+                    }
+                    .show()
+            }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
+    private fun exportStoredModule(destination: Uri) {
+        val module = pendingStoredModule ?: run {
+            status.text = "No stored module selected."
+            return
+        }
+        try {
+            val output = contentResolver.openOutputStream(destination)
+                ?: throw IllegalArgumentException("Cannot create destination file.")
+            module.file.inputStream().use { source -> output.use { target -> source.copyTo(target) } }
+            status.text = "EXPORTED: ${module.name}\\nOpen the .mcaddon with a compatible Minecraft installation to import it."
+        } catch (e: Exception) {
+            status.text = "Module export failed: ${e.message ?: "storage error"}"
+        } finally {
+            pendingStoredModule = null
+        }
     }
 
     private fun exportBuiltModule(destination: Uri) {
