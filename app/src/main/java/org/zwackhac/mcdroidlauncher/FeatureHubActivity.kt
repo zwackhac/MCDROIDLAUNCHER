@@ -212,9 +212,9 @@ class FeatureHubActivity : Activity() {
         val version = EditText(this).apply { hint = "Version (e.g. 1.0.0)"; setText("1.0.0") }
         val description = EditText(this).apply { hint = "Description" }
         val settings = EditText(this).apply {
-            hint = """Launcher settings JSON, e.g. {"ui.compact_mode":true}"""
+            hint = "Launcher settings JSON (ui.compact_mode: true)"
             minLines = 3
-            setText("""{"ui.compact_mode":true}""")
+            setText("{\\\"ui.compact_mode\\\":true}")
         }
         panel.addView(name)
         panel.addView(version)
