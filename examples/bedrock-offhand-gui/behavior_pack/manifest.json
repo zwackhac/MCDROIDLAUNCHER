@@ -1,0 +1,28 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "MCDROID Offhand GUI",
+    "description": "In-game menu to move the selected hotbar stack into the offhand slot.",
+    "uuid": "bcd27b62-94c9-4e55-9a54-9c20f38f2a11",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 80]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "9baf44f2-b8b5-4f22-8f18-8e8b2cc6e5d1",
+      "version": [1, 0, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "e9f2a3c1-49c6-4e4a-a7a4-86a3b9f64d9e",
+      "version": [1, 0, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.0.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" }
+  ]
+}
